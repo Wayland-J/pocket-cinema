@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>口袋影院</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="口袋影院" />
+<meta name="theme-color" content="#0a0a0c" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-180.png" />
+<link rel="icon" href="icon-180.png" />
+<style>
+:root{
+  --bg:#0a0a0c; --bg2:#121216; --card:#191920; --line:#27272f;
+  --fg:#f2f2f7; --fg2:#9696a3; --acc:#ff375f; --acc2:#ff6b8a;
+  --sb: env(safe-area-inset-bottom, 0px);
+  --st: env(safe-area-inset-top, 0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:-apple-system,"SF Pro Text","PingFang SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overscroll-behavior:none;
+  font-size:15px;line-height:1.45;}
+body{display:flex;flex-direction:column;overflow:hidden;}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;}
+input{font:inherit;color:inherit;background:none;border:0;outline:none;}
+
+/* ---------- 顶栏 ---------- */
+.hdr{display:flex;align-items:center;justify-content:space-between;
+  padding:calc(var(--st) + 10px) 16px 10px;flex:0 0 auto;background:var(--bg);
+  border-bottom:1px solid rgba(255,255,255,.05);z-index:20;}
+.brand{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;letter-spacing:.5px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc);
+  box-shadow:0 0 10px var(--acc);animation:pulse 2.4s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hdr .icobtn{font-size:13px;color:var(--fg2);padding:6px 10px;border-radius:999px;
+  background:var(--bg2);border:1px solid var(--line);}
+
+/* ---------- 主区 ---------- */
+main{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding-bottom:24px;scroll-behavior:smooth;}
+.sec{margin-top:18px;}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;padding:0 16px 10px;}
+.sec-h h3{margin:0;font-size:15px;font-weight:600;}
+.sec-h .sub{font-size:12px;color:var(--fg2);}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;padding:0 16px;}
+.card{position:relative;}
+.poster{position:relative;aspect-ratio:2/3;border-radius:11px;overflow:hidden;
+  background:linear-gradient(160deg,#2b2b38,#16161d);border:1px solid rgba(255,255,255,.05);}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+.ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:30px;font-weight:800;color:rgba(255,255,255,.13);letter-spacing:-2px;}
+.badge{position:absolute;left:6px;bottom:6px;font-size:10px;padding:2px 6px;border-radius:5px;
+  background:rgba(0,0,0,.62);backdrop-filter:blur(8px);color:#eee;max-width:calc(100% - 12px);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.card .t{margin-top:6px;font-size:12.5px;line-height:1.3;height:2.6em;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.card .s{font-size:10.5px;color:var(--fg2);margin-top:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* 横滑轨 */
+.rail{display:flex;gap:10px;overflow-x:auto;padding:0 16px 4px;scrollbar-width:none;}
+.rail::-webkit-scrollbar{display:none;}
+.rail .card{flex:0 0 104px;width:104px;}
+
+/* ---------- 搜索 ---------- */
+.searchwrap{padding:14px 16px 0;}
+.searchbox{display:flex;align-items:center;gap:8px;background:var(--bg2);
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px;}
+.searchbox input{flex:1;font-size:15px;}
+.searchbox input::placeholder{color:#5d5d69;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0;}
+.chip{font-size:12.5px;padding:6px 12px;border-radius:999px;background:var(--bg2);
+  border:1px solid var(--line);color:var(--fg2);}
+.chip:active{background:#1f1f27;}
+.tagline{padding:10px 16px 0;font-size:12px;color:var(--fg2);}
+.tagline b{color:var(--acc2);font-weight:600;}
+
+/* ---------- 源管理 ---------- */
+.pane{padding:14px 16px 0;}
+.field{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  padding:12px;margin-bottom:10px;}
+.field label{display:block;font-size:11.5px;color:var(--fg2);margin-bottom:7px;letter-spacing:.4px;}
+.field input{width:100%;font-size:14px;}
+.btn{display:block;width:100%;text-align:center;padding:13px;border-radius:12px;
+  background:var(--acc);color:#fff;font-weight:600;font-size:15px;margin-bottom:10px;}
+.btn:active{opacity:.8;}
+.btn.ghost{background:var(--bg2);color:var(--fg);border:1px solid var(--line);}
+.srcline{display:flex;align-items:center;gap:10px;padding:13px 14px;background:var(--bg2);
+  border:1px solid var(--line);border-radius:12px;margin-bottom:8px;}
+.srcline .nm{flex:1;min-width:0;}
+.srcline .nm .a{font-size:11px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.srcline .st{font-size:11px;color:#3ddc84;}
+.srcline .st.bad{color:#ff6b6b;}
+.sw{width:44px;height:26px;border-radius:999px;background:#33333d;position:relative;flex:0 0 auto;transition:.2s;}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+  background:#fff;transition:.2s;}
+.sw.on{background:var(--acc);}
+.sw.on::after{left:21px;}
+.del{font-size:12px;color:#ff6b6b;padding:4px 6px;}
+.hint{font-size:12px;color:var(--fg2);line-height:1.7;padding:4px 2px 10px;}
+.hint code{background:#1e1e26;padding:1px 5px;border-radius:4px;font-size:11px;color:#c8c8d4;}
+
+/* ---------- 底栏 ---------- */
+.tabbar{flex:0 0 auto;display:flex;background:rgba(12,12,15,.94);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid rgba(255,255,255,.07);
+  padding:6px 0 calc(6px + var(--sb));z-index:20;}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  font-size:10.5px;color:#6a6a76;padding:5px 0;}
+.tabbar button.on{color:var(--acc);}
+.tabbar svg{width:22px;height:22px;fill:currentColor;}
+
+/* ---------- 详情浮层 ---------- */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:60;display:none;
+  flex-direction:column;overflow:hidden;}
+.sheet.show{display:flex;animation:up .26s cubic-bezier(.2,.8,.2,1);}
+@keyframes up{from{transform:translateY(26px);opacity:0}to{transform:none;opacity:1}}
+.sheet-hdr{display:flex;align-items:center;gap:10px;padding:calc(var(--st) + 12px) 16px 12px;flex:0 0 auto;}
+.sheet-hdr .back{width:32px;height:32px;border-radius:50%;background:var(--bg2);
+  display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--fg2);}
+.sheet-hdr .ttl{font-size:15px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sheet-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(20px + var(--sb));}
+
+.d-hero{display:flex;gap:14px;padding:0 16px 4px;}
+.d-hero .poster{flex:0 0 118px;width:118px;aspect-ratio:2/3;border-radius:12px;}
+.d-meta{flex:1;min-width:0;padding-top:2px;}
+.d-meta h2{margin:0 0 6px;font-size:19px;line-height:1.25;font-weight:700;}
+.d-meta .row{font-size:12px;color:var(--fg2);margin-bottom:3px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.d-meta .row b{color:var(--fg2);font-weight:400;}
+.d-acts{display:flex;gap:8px;margin-top:10px;}
+.d-acts .mini{font-size:12px;padding:7px 13px;border-radius:999px;background:var(--bg2);
+  border:1px solid var(--line);color:var(--fg2);}
+.d-acts .mini.on{background:rgba(255,55,95,.14);border-color:rgba(255,55,95,.5);color:var(--acc2);}
+.d-desc{padding:14px 16px 0;font-size:13px;color:#b8b8c4;line-height:1.75;}
+.d-desc.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;}
+.d-more{padding:6px 16px 0;font-size:12px;color:var(--acc2);}
+.lines{display:flex;gap:8px;overflow-x:auto;padding:16px 16px 6px;scrollbar-width:none;}
+.lines::-webkit-scrollbar{display:none;}
+.line{flex:0 0 auto;font-size:12.5px;padding:7px 14px;border-radius:999px;
+  background:var(--bg2);border:1px solid var(--line);color:var(--fg2);}
+.line.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;}
+.eps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 16px 0;}
+.ep{padding:10px 4px;border-radius:9px;background:var(--bg2);border:1px solid var(--line);
+  font-size:12px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d6d6e0;}
+.ep:active{background:#242430;}
+
+/* ---------- 播放器 ---------- */
+#player{background:#000;}
+.pv{position:relative;width:100%;flex:1;display:flex;align-items:center;justify-content:center;background:#000;}
+.pv video{width:100%;max-height:100%;display:block;background:#000;}
+.pbar{flex:0 0 auto;padding:12px 16px calc(16px + var(--sb));background:#0c0c10;border-top:1px solid #1b1b22;}
+.pbar .now{font-size:13px;color:#d0d0da;margin-bottom:10px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pbar .ops{display:flex;gap:10px;}
+.pbar .ops button{flex:1;padding:11px;border-radius:10px;background:#1b1b23;
+  font-size:13px;color:#d8d8e2;border:1px solid #26262f;}
+
+/* ---------- 空态 ---------- */
+.empty{padding:56px 26px;text-align:center;}
+.empty .ico{font-size:42px;opacity:.22;margin-bottom:14px;}
+.empty h4{margin:0 0 8px;font-size:16px;}
+.empty p{margin:0;font-size:13px;color:var(--fg2);line-height:1.8;}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(90px + var(--sb));transform:translate(-50%,12px);
+  background:rgba(40,40,50,.96);backdrop-filter:blur(14px);color:#fff;font-size:13px;
+  padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:99;
+  max-width:80vw;text-align:center;}
+#toast.on{opacity:1;transform:translate(-50%,0);}
+.skel{height:0;padding-bottom:150%;border-radius:11px;background:linear-gradient(100deg,#151519 30%,#1e1e26 50%,#151519 70%);
+  background-size:220% 100%;animation:sk 1.2s infinite;}
+@keyframes sk{to{background-position:-220% 0}}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="brand"><span class="dot"></span>口袋影院</div>
+  <button class="icobtn" id="btnSrc">片源</button>
+</header>
+
+<main id="view"></main>
+
+<nav class="tabbar" id="tabbar">
+  <button data-tab="home" class="on">
+    <svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v9h6v-6h2v6h6v-9h3z"/></svg><span>首页</span>
+  </button>
+  <button data-tab="search">
+    <svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2m0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12"/></svg><span>搜索</span>
+  </button>
+  <button data-tab="fav">
+    <svg viewBox="0 0 24 24"><path d="m12 21-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.18z"/></svg><span>收藏</span>
+  </button>
+  <button data-tab="src">
+    <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg><span>片源</span>
+  </button>
+</nav>
+
+<div class="sheet" id="detail"></div>
+<div class="sheet" id="player"></div>
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   口袋影院 · 单文件 iOS 影视聚合 PWA
+   片源协议：苹果CMS V10 采集接口  /api.php/provide/vod/
+   ========================================================= */
+'use strict';
+
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('pc_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('pc_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+
+const DEMO = new URLSearchParams(location.search).has('demo');
+
+/* 演示数据：仅在 ?demo=1 时启用，用来预览界面，不联网 */
+const DEMO_LIST = [
+  ['漫长的季节','2023','大陆','全12集','范伟 / 秦昊 / 陈明昊','辛爽','国产剧','一起碎尸案牵出东北小城二十年的命运褶皱，三个老头和一个年轻人的时间线互相咬合。'],
+  ['繁花','2023','大陆','全30集','胡歌 / 马伊琍 / 唐嫣','王家卫','国产剧','九十年代上海滩，阿宝在外贸与股市的浪潮里长成一棵大树，花开时最盛，也最快谢。'],
+  ['狂飙','2023','大陆','全39集','张译 / 张颂文','徐纪周','国产剧','一名刑警与一个鱼贩，二十年里身份互换式地攀升与坠落。'],
+  ['流浪地球2','2023','大陆','正片','吴京 / 刘德华 / 李雪健','郭帆','电影','太阳危机倒计时，人类把地球推离轨道，代价是留下的一半人。'],
+  ['三体','2023','大陆','全30集','张鲁一 / 于和伟 / 陈瑾','杨磊','国产剧','纳米科学家眼中开始倒数的宇宙，和一个来自四光年外的文明。'],
+  ['奥本海默','2023','美国','正片','基里安·墨菲 / 艾米莉·布朗特','诺兰','电影','他造出了太阳，然后用余生学习如何与它的光相处。'],
+  ['沙丘2','2024','美国','正片','提莫西·查拉梅 / 赞达亚','维伦纽瓦','电影','厄拉科斯的沙暴里，保罗从流亡者走向他恐惧的那个名字。'],
+  ['我的阿勒泰','2024','大陆','全8集','马伊琍 / 周依然','滕丛丛','国产剧','牧场、雪、和一间小卖部，一个女孩在边防线上学会写字。'],
+  ['周处除三害','2024','台湾','正片','阮经天 / 袁富华','黄精甫','电影','他要在死前除掉两个比自己更恶的人，好让名字被记住。'],
+  ['抓娃娃','2024','大陆','正片','沈腾 / 马丽','闫非','电影','一个被精密设计的童年，和一场反向逃跑。'],
+  ['漫长的告白','2022','大陆','全24集','倪妮 / 张鲁一','张律','国产剧','一段被二十年时间反复涂改的告白。'],
+  ['繁城之下','2023','大陆','全12集','白宇帆 / 宁理','王铮','国产剧','小城连环命案，凶手把尸体摆成了话。']
+].map((v, i) => ({
+  vod_id: 9000 + i, vod_name: v[0], vod_year: v[1], vod_area: v[2],
+  vod_remarks: v[3], vod_actor: v[4], vod_director: v[5], type_name: v[6],
+  vod_content: v[7], vod_pic: '',
+  vod_play_from: '演示高清$$$演示备用',
+  vod_play_url: Array.from({ length: 8 }, (_, k) =>
+    `第${String(k + 1).padStart(2, '0')}集$https://demo.invalid/e${k + 1}.m3u8`).join('#')
+    + '$$$' + Array.from({ length: 8 }, (_, k) =>
+    `第${String(k + 1).padStart(2, '0')}集$https://demo.invalid/b${k + 1}.m3u8`).join('#')
+}));
+
+function mockReq(params) {
+  let list = DEMO_LIST.slice();
+  if (params.wd) {
+    const q = String(params.wd);
+    list = list.filter(v => v.vod_name.includes(q) || (v.vod_actor || '').includes(q) || (v.vod_director || '').includes(q));
+  }
+  if (params.ids) list = list.filter(v => String(v.vod_id) === String(params.ids));
+  return { code: 1, msg: '数据列表', page: 1, pagecount: 1, total: list.length, list };
+}
+
+/* ---------------- 状态 ---------------- */
+const S = {
+  sources: LS.get('sources', []),
+  favs:    LS.get('favs', []),
+  prog:    LS.get('prog', {}),
+  tab: 'home',
+  cur: null,
+  lineIdx: 0,
+  epIdx: 0
+};
+if (DEMO && !S.sources.length) {
+  S.sources = [{ id: 'demo', name: '演示源', api: 'demo://demo', on: true }];
+}
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('on'), 2000);
+}
+
+/* ---------------- 请求层 ---------------- */
+async function req(source, params) {
+  if (DEMO && /^demo:\/\//.test(source.api)) return mockReq(params);
+  if (!source.api || !/^https?:/i.test(source.api)) throw new Error('源地址无效');
+
+  const u = new URL(source.api);
+  Object.keys(params).forEach(k => u.searchParams.set(k, params[k]));
+
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15000);
+  let txt;
+  try {
+    const res = await fetch(u.toString(), { signal: ctl.signal, mode: 'cors' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    txt = await res.text();
+  } finally {
+    clearTimeout(timer);
+  }
+
+  txt = txt.trim();
+  if (txt[0] !== '{' && txt[0] !== '[') {
+    const m = txt.match(/\(([\s\S]*)\)\s*;?\s*$/);
+    if (m) txt = m[1];
+  }
+  let j;
+  try { j = JSON.parse(txt); } catch (e) { throw new Error('接口返回不是 JSON'); }
+  if (!Array.isArray(j.list)) throw new Error('接口无 list 字段');
+  return j;
+}
+
+async function pool(items, fn, limit = 5) {
+  const out = new Array(items.length);
+  let i = 0;
+  const run = async () => {
+    while (i < items.length) {
+      const k = i++;
+      try { out[k] = { ok: true, v: await fn(items[k]) }; }
+      catch (e) { out[k] = { ok: false, e }; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+  return out;
+}
+
+/* ---------------- 解析 ---------------- */
+function parsePlays(vod) {
+  const raw = String(vod.vod_play_url || '').replace(/&amp;/g, '&');
+  if (!raw) return [];
+  const groups = raw.split('$$$');
+  const names = String(vod.vod_play_from || '').split('$$$');
+  return groups.map((g, i) => ({
+    from: names[i] || ('线路 ' + (i + 1)),
+    eps: g.split('#').filter(Boolean).map(s => {
+      const p = s.indexOf('$');
+      return p >= 0 ? { name: s.slice(0, p) || '正片', url: s.slice(p + 1) } : { name: '正片', url: s };
+    })
+  })).filter(g => g.eps.length);
+}
+
+function posterHTML(vod, extra = '') {
+  const pic = vod.vod_pic && /^https?:\/\//.test(vod.vod_pic) ? vod.vod_pic : '';
+  const ch = String(vod.vod_name || '?').trim().charAt(0);
+  return `<div class="poster">
+    <div class="ph">${esc(ch)}</div>
+    ${pic ? `<img src="${esc(pic)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+    ${extra}
+  </div>`;
+}
+
+function cardHTML(vod) {
+  return `<div class="card" data-id="${esc(vod.vod_id)}">
+    ${posterHTML(vod, vod.vod_remarks ? `<div class="badge">${esc(vod.vod_remarks)}</div>` : '')}
+    <div class="t">${esc(vod.vod_name)}</div>
+    <div class="s">${esc([vod.vod_year, vod.vod_area].filter(Boolean).join(' · ') || ' ') }</div>
+  </div>`;
+}
+
+/* =========================================================
+   页面：首页
+   ========================================================= */
+async function viewHome() {
+  const view = $('#view');
+  const act = S.sources.filter(s => s.on !== false);
+
+  if (!act.length) {
+    view.innerHTML = `<div class="empty">
+      <div class="ico">📡</div>
+      <h4>还没有片源</h4>
+      <p>点下面的「片源」标签，把苹果CMS 采集接口加进来<br>加一个源就多一座片库</p>
+    </div>
+    <div class="pane"><button class="btn" id="goSrc">去添加片源</button></div>`;
+    $('#goSrc').onclick = () => switchTab('src');
+    return;
+  }
+
+  view.innerHTML = `<div class="sec">
+      <div class="sec-h"><h3>最新更新</h3><span class="sub">${act.length} 个片源</span></div>
+      <div class="grid" id="homeGrid">
+        ${Array.from({ length: 6 }, () => '<div class="skel"></div>').join('')}
+      </div>
+    </div>`;
+
+  const rs = await pool(act, async s => {
+    const d = await req(s, { ac: 'videolist', pg: 1 });
+    return { s, list: (d.list || []).slice(0, 12) };
+  }, 4);
+
+  let html = '';
+  let okCount = 0;
+  rs.forEach(r => {
+    if (!r.ok || !r.v.list.length) return;
+    okCount++;
+    html += `<div class="sec">
+      <div class="sec-h"><h3>${esc(r.v.s.name)}</h3><span class="sub">${r.v.list.length} 部</span></div>
+      <div class="rail" data-src="${esc(r.v.s.id)}">
+        ${r.v.list.map(cardHTML).join('')}
+      </div>
+    </div>`;
+  });
+
+  if (!html) {
+    view.innerHTML = `<div class="empty">
+      <div class="ico">😵</div>
+      <h4>所有片源都没响应</h4>
+      <p>可能是对方站点挂了、换了域名，<br>或者这个接口不允许跨域（CORS）</p>
+    </div>
+    <div class="pane"><button class="btn ghost" id="goSrc">检查片源</button></div>`;
+    $('#goSrc').onclick = () => switchTab('src');
+    return;
+  }
+  view.innerHTML = html;
+  bindCards(view);
+}
+
+/* =========================================================
+   页面：搜索
+   ========================================================= */
+function viewSearch(pre = '') {
+  const view = $('#view');
+  const hot = ['漫长的季节', '庆余年', '繁花', '狂飙', '流浪地球', '三大队'];
+  view.innerHTML = `<div class="searchwrap">
+      <div class="searchbox">
+        <span style="color:#5d5d69;font-size:15px">🔍</span>
+        <input id="q" placeholder="搜剧名、演员、导演…" value="${esc(pre)}" enterkeyhint="search" autocomplete="off">
+        ${pre ? '<button id="clr" style="color:#66667a;font-size:14px">✕</button>' : ''}
+      </div>
+    </div>
+    <div class="chips">${hot.map(h => `<button class="chip" data-q="${esc(h)}">${esc(h)}</button>`).join('')}</div>
+    <div class="tagline">同时检索 <b>${S.sources.filter(s => s.on !== false).length}</b> 个片源</div>
+    <div id="res"></div>`;
+
+  const input = $('#q');
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); doSearch(input.value.trim()); }
+  });
+  const clr = $('#clr');
+  if (clr) clr.onclick = () => { input.value = ''; viewSearch(''); };
+
+  $$('.chip', view).forEach(c => c.onclick = () => { input.value = c.dataset.q; doSearch(c.dataset.q); });
+
+  if (pre) doSearch(pre);
+}
+
+let searchToken = 0;
+async function doSearch(q) {
+  const box = $('#res');
+  if (!box) return;
+  if (!q) { box.innerHTML = ''; return; }
+
+  const act = S.sources.filter(s => s.on !== false);
+  if (!act.length) {
+    box.innerHTML = `<div class="empty"><div class="ico">📡</div><h4>先添加片源</h4><p>没有源就没有可搜的片库</p></div>`;
+    return;
+  }
+
+  const my = ++searchToken;
+  box.innerHTML = `<div class="sec"><div class="grid">
+      ${Array.from({ length: 6 }, () => '<div class="skel"></div>').join('')}
+    </div></div>`;
+
+  const rs = await pool(act, async s => {
+    const d = await req(s, { ac: 'videolist', wd: q, pg: 1 });
+    return { s, list: d.list || [] };
+  }, 5);
+
+  if (my !== searchToken) return;
+
+  let html = '', total = 0;
+  rs.forEach(r => {
+    if (!r.ok || !r.v.list.length) return;
+    total += r.v.list.length;
+    html += `<div class="sec">
+      <div class="sec-h"><h3>${esc(r.v.s.name)}</h3><span class="sub">${r.v.list.length} 条</span></div>
+      <div class="grid">${r.v.list.slice(0, 18).map(cardHTML).join('')}</div>
+    </div>`;
+  });
+
+  if (!total) {
+    box.innerHTML = `<div class="empty"><div class="ico">🔍</div><h4>没搜到「${esc(q)}」</h4>
+      <p>换个关键词，或让片源里多加点站</p></div>`;
+    return;
+  }
+
+  box.innerHTML = `<div class="tagline">共 <b>${total}</b> 条结果</div>` + html;
+  bindCards(box);
+}
+
+/* =========================================================
+   页面：收藏
+   ========================================================= */
+function viewFav() {
+  const view = $('#view');
+  if (!S.favs.length) {
+    view.innerHTML = `<div class="empty"><div class="ico">🤍</div><h4>收藏夹是空的</h4>
+      <p>在详情页点「收藏」，剧就留在这里</p></div>`;
+    return;
+  }
+  view.innerHTML = `<div class="sec">
+      <div class="sec-h"><h3>我的收藏</h3><span class="sub">${S.favs.length} 部</span></div>
+      <div class="grid">${S.favs.map(cardHTML).join('')}</div>
+    </div>`;
+  bindCards(view);
+}
+
+/* =========================================================
+   页面：片源管理
+   ========================================================= */
+function viewSrc() {
+  const view = $('#view');
+  view.innerHTML = `<div class="pane">
+      <div class="hint">
+        片源 = 一个「苹果CMS V10」采集接口地址，形如<br>
+        <code>https://xxx.com/api.php/provide/vod/</code><br>
+        一个源里通常有几千部剧，加十几个源就够看了。
+      </div>
+
+      <div class="field">
+        <label>源名称</label>
+        <input id="sn" placeholder="比如：备用一号">
+      </div>
+      <div class="field">
+        <label>接口地址</label>
+        <input id="sa" placeholder="https://域名/api.php/provide/vod/" autocapitalize="off" autocorrect="off">
+      </div>
+      <button class="btn" id="addSrc">添加片源</button>
+      <button class="btn ghost" id="impSrc">批量粘贴 JSON 导入</button>
+
+      <div class="sec-h" style="padding-left:0;padding-right:0;margin-top:10px">
+        <h3>已添加 ${S.sources.length}</h3>
+      </div>
+      <div id="srcList">${S.sources.map(srcLineHTML).join('')}</div>
+
+      <div class="hint" style="margin-top:14px">
+        没响应多半是三种情况：站点挂了 / 换了域名 / 不允许跨域。<br>
+        跨域的话自己套一层 Cloudflare Worker 代理，把接口地址换成 Worker 地址即可。
+      </div>
+
+      <button class="btn ghost" id="exportSrc">导出全部片源 JSON</button>
+    </div>`;
+
+  $('#addSrc').onclick = () => {
+    const name = $('#sn').value.trim();
+    const api = $('#sa').value.trim();
+    if (!name) return toast('给源起个名字');
+    if (!/^https?:\/\//i.test(api)) return toast('接口地址要以 http 开头');
+    S.sources.push({ id: 's' + Date.now().toString(36), name, api, on: true });
+    LS.set('sources', S.sources);
+    viewSrc();
+    testSrc(S.sources[S.sources.length - 1]);
+  };
+
+  $('#impSrc').onclick = () => {
+    const txt = prompt('粘贴片源 JSON 数组：\n[{"name":"名字","api":"https://.../api.php/provide/vod/"}]');
+    if (!txt) return;
+    try {
+      const arr = JSON.parse(txt);
+      if (!Array.isArray(arr)) throw 0;
+      let n = 0;
+      arr.forEach(o => {
+        if (!o || !o.api) return;
+        S.sources.push({
+          id: 's' + Date.now().toString(36) + n,
+          name: o.name || ('源' + (S.sources.length + 1)),
+          api: o.api, on: o.on !== false
+        });
+        n++;
+      });
+      LS.set('sources', S.sources);
+      viewSrc();
+      toast('导入 ' + n + ' 个片源');
+    } catch (e) { toast('JSON 格式不对'); }
+  };
+
+  $('#exportSrc').onclick = () => {
+    const out = JSON.stringify(S.sources.map(s => ({ name: s.name, api: s.api, on: s.on })), null, 2);
+    navigator.clipboard?.writeText(out).then(
+      () => toast('已复制到剪贴板'),
+      () => prompt('手动复制：', out)
+    );
+  };
+
+  $$('.srcline', view).forEach(el => {
+    const id = el.dataset.src;
+    const src = S.sources.find(s => s.id === id);
+    const sw = $('.sw', el);
+    if (sw) sw.onclick = () => {
+      src.on = !src.on;
+      LS.set('sources', S.sources);
+      sw.classList.toggle('on', src.on);
+    };
+    const del = $('.del', el);
+    if (del) del.onclick = () => {
+      S.sources = S.sources.filter(s => s.id !== id);
+      LS.set('sources', S.sources);
+      viewSrc();
+      toast('已移除');
+    };
+    el.onclick = (e) => {
+      if (e.target.closest('.sw') || e.target.closest('.del')) return;
+      testSrc(src, el);
+    };
+  });
+}
+
+function srcLineHTML(s) {
+  return `<div class="srcline" data-src="${esc(s.id)}">
+    <div class="nm">
+      <div>${esc(s.name)}</div>
+      <div class="a">${esc(s.api)}</div>
+    </div>
+    <div class="st" id="st-${esc(s.id)}">待测</div>
+    <div class="sw ${s.on !== false ? 'on' : ''}"></div>
+    <button class="del">删</button>
+  </div>`;
+}
+
+async function testSrc(src, el) {
+  const tag = $('#st-' + src.id);
+  if (tag) { tag.textContent = '测试…'; tag.className = 'st'; }
+  try {
+    const d = await req(src, { ac: 'videolist', pg: 1 });
+    if (tag) { tag.textContent = '正常 ' + d.list.length; tag.className = 'st'; }
+    toast(src.name + ' 正常，返回 ' + d.list.length + ' 条');
+  } catch (e) {
+    if (tag) { tag.textContent = '失败'; tag.className = 'st bad'; }
+    toast(src.name + '：' + e.message);
+  }
+}
+
+/* =========================================================
+   详情页
+   ========================================================= */
+function bindCards(root) {
+  $$('.card', root).forEach(el => {
+    el.onclick = () => openDetail(el.dataset.id);
+  });
+}
+
+const CACHE = {};
+async function fetchVod(id) {
+  if (CACHE[id]) return CACHE[id];
+  const act = S.sources.filter(s => s.on !== false);
+  const rs = await pool(act, async s => {
+    const d = await req(s, { ac: 'videolist', ids: id });
+    return d.list && d.list[0];
+  }, 4);
+  for (const r of rs) if (r.ok && r.v && r.v.vod_play_url) { CACHE[id] = r.v; return r.v; }
+  const any = rs.find(r => r.ok && r.v);
+  if (any) { CACHE[id] = any.v; return any.v; }
+  return null;
+}
+
+async function openDetail(id) {
+  const sheet = $('#detail');
+  sheet.classList.add('show');
+  sheet.innerHTML = `<div class="sheet-hdr">
+      <button class="back" id="dBack">‹</button>
+      <div class="ttl">加载中…</div>
+    </div>
+    <div class="sheet-body"><div class="pane"><div class="skel" style="padding-bottom:60px"></div></div></div>`;
+  $('#dBack').onclick = () => { sheet.classList.remove('show'); sheet.innerHTML = ''; };
+
+  const vod = await fetchVod(id);
+  if (!vod) {
+    sheet.querySelector('.ttl').textContent = '打不开';
+    sheet.querySelector('.sheet-body').innerHTML = `<div class="empty"><div class="ico">😵</div>
+      <h4>这个片源没给出详情</h4><p>换一个源，或直接搜索剧名</p></div>`;
+    return;
+  }
+  renderDetail(vod);
+}
+
+function renderDetail(vod) {
+  const sheet = $('#detail');
+  S.cur = vod;
+  S.lineIdx = 0;
+  S.epIdx = 0;
+  const plays = parsePlays(vod);
+  const fav = S.favs.some(f => f.vod_id === vod.vod_id && f.vod_name === vod.vod_name);
+
+  sheet.innerHTML = `<div class="sheet-hdr">
+      <button class="back" id="dBack">‹</button>
+      <div class="ttl">${esc(vod.vod_name)}</div>
+    </div>
+    <div class="sheet-body">
+      <div class="d-hero">
+        ${posterHTML(vod)}
+        <div class="d-meta">
+          <h2>${esc(vod.vod_name)}</h2>
+          <div class="row">${esc([vod.vod_year, vod.vod_area, vod.vod_language].filter(Boolean).join(' · ') || '—')}</div>
+          <div class="row">类型：${esc(vod.type_name || '—')}</div>
+          <div class="row">主演：${esc(vod.vod_actor || '—')}</div>
+          <div class="row">导演：${esc(vod.vod_director || '—')}</div>
+          <div class="d-acts">
+            <button class="mini ${fav ? 'on' : ''}" id="favBtn">${fav ? '已收藏' : '收藏'}</button>
+            <button class="mini" id="copyBtn">复制链接</button>
+          </div>
+        </div>
+      </div>
+      ${vod.vod_content ? `<div class="d-desc clamp" id="desc">${esc(vod.vod_content.replace(/<[^>]+>/g, ''))}</div>
+      <div class="d-more" id="moreBtn">展开简介</div>` : ''}
+      ${plays.length ? `
+        <div class="lines" id="lines">
+          ${plays.map((p, i) => `<button class="line ${i === 0 ? 'on' : ''}" data-i="${i}">${esc(p.from)}</button>`).join('')}
+        </div>
+        <div class="eps" id="eps"></div>
+      ` : `<div class="empty" style="padding:34px 26px"><div class="ico">🎬</div>
+          <h4>暂无播放地址</h4><p>这个源没给播放链接，换个片源再搜</p></div>`}
+    </div>`;
+
+  $('#dBack').onclick = () => { sheet.classList.remove('show'); sheet.innerHTML = ''; };
+
+  $('#favBtn').onclick = (e) => {
+    const i = S.favs.findIndex(f => f.vod_id === vod.vod_id && f.vod_name === vod.vod_name);
+    if (i >= 0) { S.favs.splice(i, 1); e.target.classList.remove('on'); e.target.textContent = '收藏'; toast('已取消收藏'); }
+    else { S.favs.unshift(vod); e.target.classList.add('on'); e.target.textContent = '已收藏'; toast('已收藏'); }
+    LS.set('favs', S.favs);
+  };
+
+  $('#copyBtn').onclick = () => {
+    navigator.clipboard?.writeText(vod.vod_name + ' ' + location.href).then(() => toast('已复制'));
+  };
+
+  if ($('#moreBtn')) {
+    $('#moreBtn').onclick = () => {
+      const d = $('#desc');
+      d.classList.toggle('clamp');
+      $('#moreBtn').textContent = d.classList.contains('clamp') ? '展开简介' : '收起';
+    };
+  }
+
+  if (!plays.length) return;
+
+  const paintEps = () => {
+    const eps = plays[S.lineIdx].eps;
+    $('#eps').innerHTML = eps.map((e, i) =>
+      `<div class="ep" data-i="${i}">${esc(e.name)}</div>`).join('');
+    $$('#eps .ep').forEach(el => {
+      el.onclick = () => openPlayer(plays[S.lineIdx].eps[+el.dataset.i], S.lineIdx, +el.dataset.i);
+    });
+  };
+  paintEps();
+
+  $$('#lines .line').forEach(el => {
+    el.onclick = () => {
+      S.lineIdx = +el.dataset.i;
+      $$('#lines .line').forEach(x => x.classList.toggle('on', x === el));
+      paintEps();
+    };
+  });
+}
+
+/* =========================================================
+   播放器
+   ========================================================= */
+function openPlayer(ep, lineIdx, epIdx) {
+  const vod = S.cur;
+  const plays = parsePlays(vod);
+  const eps = plays[lineIdx].eps;
+  const sheet = $('#player');
+  sheet.classList.add('show');
+
+  const canHLS = document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== '';
+
+  sheet.innerHTML = `<div class="sheet-hdr">
+      <button class="back" id="pBack">‹</button>
+      <div class="ttl">${esc(vod.vod_name)} · ${esc(ep.name)}</div>
+    </div>
+    <div class="pv"><video id="vid" playsinline webkit-playsinline controls preload="metadata"></video></div>
+    <div class="pbar">
+      <div class="now">${esc(plays[lineIdx].from)} · 第 ${epIdx + 1}/${eps.length} 集</div>
+      <div class="ops">
+        <button id="prevEp">上一集</button>
+        <button id="nextEp">下一集</button>
+        <button id="openIn">浏览器打开</button>
+      </div>
+    </div>`;
+
+  $('#pBack').onclick = () => {
+    const v = $('#vid');
+    if (v) v.pause();
+    sheet.classList.remove('show');
+    sheet.innerHTML = '';
+  };
+
+  const v = $('#vid');
+  const key = vod.vod_name + '|' + lineIdx + '|' + ep.name;
+
+  const start = () => {
+    const rec = S.prog[key];
+    if (rec && rec.t > 10) { try { v.currentTime = rec.t; toast('已跳到上次 ' + fmtTime(rec.t)); } catch (e) {} }
+  };
+  v.addEventListener('loadedmetadata', start, { once: true });
+
+  let last = 0;
+  v.addEventListener('timeupdate', () => {
+    if (!v.duration || v.paused) return;
+    const now = Date.now();
+    if (now - last < 5000) return;
+    last = now;
+    S.prog[key] = { t: v.currentTime, at: now };
+    LS.set('prog', S.prog);
+  });
+
+  const goto = (idx) => {
+    if (idx < 0 || idx >= eps.length) return toast('已经到头了');
+    const v2 = $('#vid'); if (v2) v2.pause();
+    openPlayer(eps[idx], lineIdx, idx);
+  };
+  $('#prevEp').onclick = () => goto(epIdx - 1);
+  $('#nextEp').onclick = () => goto(epIdx + 1);
+  $('#openIn').onclick = () => { if (ep.url) window.open(ep.url, '_blank'); };
+
+  if (canHLS || !/\.m3u8(\?|$)/i.test(ep.url)) {
+    v.src = ep.url;
+    v.play().catch(() => {});
+  } else {
+    loadScript('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js').then(() => {
+      if (window.Hls && window.Hls.isSupported()) {
+        const h = new window.Hls({ maxBufferLength: 30 });
+        h.loadSource(ep.url);
+        h.attachMedia(v);
+        h.on(window.Hls.Events.MANIFEST_PARSED, () => v.play().catch(() => {}));
+      } else {
+        toast('这个浏览器放不了 HLS');
+      }
+    }).catch(() => toast('播放器库加载失败，试试「浏览器打开」'));
+  }
+}
+
+function loadScript(src) {
+  return new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = fail;
+    document.head.appendChild(s);
+  });
+}
+
+function fmtTime(t) {
+  t = Math.floor(t);
+  const m = Math.floor(t / 60), s = t % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+/* =========================================================
+   路由
+   ========================================================= */
+function switchTab(tab) {
+  S.tab = tab;
+  $$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#view').scrollTop = 0;
+  if (tab === 'home') viewHome();
+  else if (tab === 'search') viewSearch('');
+  else if (tab === 'fav') viewFav();
+  else if (tab === 'src') viewSrc();
+}
+
+$$('#tabbar button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+$('#btnSrc').onclick = () => switchTab('src');
+
+switchTab('home');
+</script>
+</body>
+</html>
